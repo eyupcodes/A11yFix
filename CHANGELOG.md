@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Dependabot proposes monthly, grouped updates for npm dependencies and GitHub Actions (#19).
 - Regression coverage for dashboard score color thresholds, severity counts, and direct-scan metadata fallbacks.
 
 ## [0.1.0] - 2026-10-17
