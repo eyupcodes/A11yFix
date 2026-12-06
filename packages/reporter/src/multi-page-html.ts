@@ -4,7 +4,7 @@
 
 import type { Grade, MultiPageReport } from '@a11yfix/core';
 
-import { escapeAttribute, escapeHtml } from './escape.js';
+import { escapeAttribute, escapeHtml, isSafeUrl } from './escape.js';
 import type { HtmlReportOptions } from './types.js';
 import { validateMultiPageReport } from './validate.js';
 
@@ -15,11 +15,6 @@ const GRADE_COLORS: Record<Grade, { bg: string; text: string }> = {
   D: { bg: '#c2410c', text: '#ffffff' },
   F: { bg: '#b91c1c', text: '#ffffff' },
 };
-
-function isSafeUrl(url: string | null | undefined): boolean {
-  if (!url) return false;
-  return /^https?:\/\//i.test(url.trim());
-}
 
 function getPageGrade(report: { score: number; grade: string }): {
   bg: string;
