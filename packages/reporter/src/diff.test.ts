@@ -134,6 +134,31 @@ function createMockMultiDiff(
   };
 }
 
+describe('renderDiffHtmlReport helpUrl safety', () => {
+  function withHelpUrl(helpUrl: string): SingleReportDiff {
+    const diff = createMockSingleDiff();
+    return {
+      ...diff,
+      newViolations: diff.newViolations.map((v) => ({ ...v, helpUrl })),
+    };
+  }
+
+  it.each([
+    'javascript:alert(1)',
+    ' JavaScript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+  ])('does not render %j as a link', (helpUrl) => {
+    const html = renderDiffHtmlReport(withHelpUrl(helpUrl));
+    expect(html).not.toMatch(/href="\s*(javascript|data):/i);
+  });
+
+  it('still renders https help links', () => {
+    const url = 'https://dequeuniversity.com/rules/axe/image-alt';
+    const html = renderDiffHtmlReport(withHelpUrl(url));
+    expect(html).toContain(`href="${url}"`);
+  });
+});
+
 describe('renderDiffJsonReport', () => {
   it('serializes single report diff to compact json by default', () => {
     const diff = createMockSingleDiff();
