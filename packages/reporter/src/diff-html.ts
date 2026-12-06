@@ -13,7 +13,7 @@ import type {
   Severity,
 } from '@a11yfix/core';
 
-import { escapeAttribute, escapeHtml } from './escape.js';
+import { escapeAttribute, escapeHtml, isSafeUrl } from './escape.js';
 import { ReporterError } from './errors.js';
 import type { DiffHtmlReportOptions } from './types.js';
 
@@ -93,7 +93,7 @@ function renderViolationCard(
     );
   }
 
-  if (v.helpUrl) {
+  if (v.helpUrl && isSafeUrl(v.helpUrl)) {
     parts.push(
       `  <div class="remediation-link"><a href="${escapeAttribute(v.helpUrl)}" target="_blank" rel="noopener noreferrer">Remediation Guide</a></div>`,
     );
