@@ -353,6 +353,41 @@ function fixDuplicateId(
   };
 }
 
+function fixMetaViewport(
+  html: string,
+  framework: RemediationFramework,
+): FixDraft | undefined {
+  const contentMatch = /(?<=\s)content=(["'])([^"']*)\1/i.exec(html);
+  if (!contentMatch) {
+    return undefined;
+  }
+
+  const quote = contentMatch[1]!;
+  const directives = contentMatch[2]!
+    .split(/[,;]/)
+    .map((directive) => directive.trim())
+    .filter((directive) => directive.length > 0);
+  const kept = directives.filter(
+    (directive) => !/^(?:user-scalable|maximum-scale)\s*=/i.test(directive),
+  );
+  const content =
+    kept.length > 0 ? kept.join(', ') : 'width=device-width, initial-scale=1';
+  const fixedCode = html.replace(
+    contentMatch[0],
+    `content=${quote}${content}${quote}`,
+  );
+
+  return {
+    fixedCode: applyFrameworkFormatting(fixedCode, framework),
+    explanation:
+      'The viewport meta tag must not disable pinch-zoom: users with low vision rely on zooming to read content.',
+    changes: [
+      'Removed user-scalable and maximum-scale from the viewport content',
+    ],
+    confidence: 'high',
+  };
+}
+
 function fixGenericFallback(
   finding: Finding,
   node: FindingNode,
@@ -429,6 +464,12 @@ export function generateHeuristicFix(
     case 'duplicate-id-active':
     case 'duplicate-id-aria':
       draft = fixDuplicateId(originalHtml, framework);
+      break;
+    case 'meta-viewport':
+    case 'meta-viewport-large':
+      draft =
+        fixMetaViewport(originalHtml, framework) ??
+        fixGenericFallback(finding, node, framework);
       break;
     default:
       draft = fixGenericFallback(finding, node, framework);
