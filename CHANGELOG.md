@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `a11yfix remediate` and the remediation API fix `meta-viewport` / `meta-viewport-large` findings deterministically: `user-scalable` and `maximum-scale` are removed from the viewport `content` so pinch-zoom works again (#25).
 - Dependabot proposes monthly, grouped updates for npm dependencies and GitHub Actions (#19).
 - Regression coverage for dashboard score color thresholds, severity counts, and direct-scan metadata fallbacks.
 
