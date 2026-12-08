@@ -185,6 +185,47 @@ describe('remediation-heuristics', () => {
     expect(patch.fixedCode).toBe('<html lang="en">');
   });
 
+  it('fixes meta-viewport by removing user-scalable and maximum-scale', () => {
+    const finding = makeFinding(
+      'meta-viewport',
+      '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    );
+    expect(patch.confidence).toBe('high');
+  });
+
+  it('handles semicolons, single quotes and meta-viewport-large', () => {
+    const finding = makeFinding(
+      'meta-viewport-large',
+      "<meta name='viewport' content='width=device-width; Maximum-Scale = 2'>",
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      "<meta name='viewport' content='width=device-width'>",
+    );
+  });
+
+  it('falls back to a default viewport when only zoom limits are set', () => {
+    const finding = makeFinding(
+      'meta-viewport',
+      '<meta name="viewport" content="user-scalable=no">',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    );
+  });
+
+  it('gives low-confidence guidance for a viewport without content', () => {
+    const finding = makeFinding('meta-viewport', '<meta name="viewport">');
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.confidence).toBe('low');
+    expect(patch.fixedCode).toContain('a11yfix [meta-viewport]');
+  });
+
   it('fixes document-title by adding title tag in head', () => {
     const finding = makeFinding(
       'document-title',

@@ -329,7 +329,7 @@ Accessibility Report / Finding
 
 Design notes:
 
-- **Zero-network deterministic heuristics**: High-frequency WCAG violations (`image-alt`, `button-name`, `link-name`, `color-contrast`, `html-has-lang`, `document-title`, `label`, `frame-title`, `target-blank`, `aria-hidden-focus`, `input-image-alt`) resolve immediately without network latency, API costs, or hallucinations.
+- **Zero-network deterministic heuristics**: High-frequency WCAG violations (`image-alt`, `button-name`, `link-name`, `color-contrast`, `html-has-lang`, `document-title`, `label`, `frame-title`, `target-blank`, `aria-hidden-focus`, `input-image-alt`, `meta-viewport`) resolve immediately without network latency, API costs, or hallucinations.
 - **Framework syntax adaptation**: HTML, React (`className`, `htmlFor`, self-closing JSX tags), Vue (`class`, `for`), and Svelte.
 - **Standard Myers unified diffs**: Generates standard unified diff strings compatible with git tools, code editors, and terminal highlighters.
 - **Pluggable LLM provider abstraction**: Supports OpenAI (`gpt-4o-mini`), Anthropic (`claude-3-5-haiku`), and custom OpenAI-compatible endpoints (Ollama/local models), automatically falling back to heuristic engine whenever API keys are unset or network requests fail.
