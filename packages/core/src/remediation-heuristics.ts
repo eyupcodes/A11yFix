@@ -388,6 +388,32 @@ function fixMetaViewport(
   };
 }
 
+function fixTabindex(
+  html: string,
+  framework: RemediationFramework,
+): FixDraft | undefined {
+  const attribute =
+    /(?<=\s)(tabindex|tabIndex)=(?:(["'])(\d+)\2|\{(\d+)\})/.exec(html);
+  if (!attribute) {
+    return undefined;
+  }
+
+  const name = framework === 'react' ? 'tabIndex' : attribute[1]!;
+  const replacement =
+    framework === 'react' || attribute[4] !== undefined
+      ? `${name}={0}`
+      : `${name}=${attribute[2]}0${attribute[2]}`;
+  const fixedCode = html.replace(attribute[0], replacement);
+
+  return {
+    fixedCode: applyFrameworkFormatting(fixedCode, framework),
+    explanation:
+      'A tabindex greater than 0 forces the element ahead of the natural focus order, which confuses keyboard and screen reader users. Use 0 so it follows the document order.',
+    changes: ['Set the positive tabindex to 0'],
+    confidence: 'medium',
+  };
+}
+
 function fixGenericFallback(
   finding: Finding,
   node: FindingNode,
@@ -469,6 +495,11 @@ export function generateHeuristicFix(
     case 'meta-viewport-large':
       draft =
         fixMetaViewport(originalHtml, framework) ??
+        fixGenericFallback(finding, node, framework);
+      break;
+    case 'tabindex':
+      draft =
+        fixTabindex(originalHtml, framework) ??
         fixGenericFallback(finding, node, framework);
       break;
     default:

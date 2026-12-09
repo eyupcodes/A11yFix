@@ -226,6 +226,45 @@ describe('remediation-heuristics', () => {
     expect(patch.fixedCode).toContain('a11yfix [meta-viewport]');
   });
 
+  it('fixes tabindex by resetting a positive value to 0', () => {
+    const finding = makeFinding(
+      'tabindex',
+      '<div tabindex="5" id="a">Menu</div>',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe('<div tabindex="0" id="a">Menu</div>');
+    expect(patch.confidence).toBe('medium');
+  });
+
+  it('keeps single quotes and ignores data-tabindex when fixing tabindex', () => {
+    const finding = makeFinding(
+      'tabindex',
+      "<a data-tabindex='9' href='/x' tabindex='12'>Go</a>",
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      "<a data-tabindex='9' href='/x' tabindex='0'>Go</a>",
+    );
+  });
+
+  it('emits tabIndex={0} for React, also from a JSX expression', () => {
+    for (const html of [
+      '<div tabIndex={3}>x</div>',
+      '<div tabindex="3">x</div>',
+    ]) {
+      const finding = makeFinding('tabindex', html);
+      const patch = generateHeuristicFix(finding, finding.nodes[0]!, 'react');
+      expect(patch.fixedCode).toBe('<div tabIndex={0}>x</div>');
+    }
+  });
+
+  it('gives low-confidence guidance for tabindex without a numeric value', () => {
+    const finding = makeFinding('tabindex', '<div data-tabindex="4">x</div>');
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.confidence).toBe('low');
+    expect(patch.fixedCode).toContain('a11yfix [tabindex]');
+  });
+
   it('fixes document-title by adding title tag in head', () => {
     const finding = makeFinding(
       'document-title',
