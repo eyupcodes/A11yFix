@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `a11yfix remediate` and the remediation API fix `meta-refresh` findings deterministically: the refresh delay is set to `0` and any `url=` target is kept, so a timed redirect becomes an immediate one; snippets without a numeric delay keep the low-confidence guidance (#29).
 - `a11yfix remediate` and the remediation API fix `tabindex` findings deterministically: a positive `tabindex` becomes `0` (`tabIndex={0}` for React) so the element follows the document focus order; snippets without a numeric `tabindex` keep the low-confidence guidance (#27).
 - `a11yfix remediate` and the remediation API fix `meta-viewport` / `meta-viewport-large` findings deterministically: `user-scalable` and `maximum-scale` are removed from the viewport `content` so pinch-zoom works again (#25).
 - Dependabot proposes monthly, grouped updates for npm dependencies and GitHub Actions (#19).
