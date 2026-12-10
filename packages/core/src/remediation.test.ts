@@ -226,6 +226,42 @@ describe('remediation-heuristics', () => {
     expect(patch.fixedCode).toContain('a11yfix [meta-viewport]');
   });
 
+  it('fixes meta-refresh by setting the delay to 0 and keeping the url', () => {
+    const finding = makeFinding(
+      'meta-refresh',
+      '<meta http-equiv="refresh" content="5; url=/next">',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      '<meta http-equiv="refresh" content="0; url=/next">',
+    );
+    expect(patch.confidence).toBe('medium');
+  });
+
+  it('handles a bare delay and single quotes when fixing meta-refresh', () => {
+    const bare = makeFinding(
+      'meta-refresh',
+      "<meta http-equiv='refresh' content='30'>",
+    );
+    expect(generateHeuristicFix(bare, bare.nodes[0]!).fixedCode).toBe(
+      "<meta http-equiv='refresh' content='0'>",
+    );
+    const comma = makeFinding(
+      'meta-refresh',
+      '<meta http-equiv="refresh" content="10, url=https://example.com/">',
+    );
+    expect(generateHeuristicFix(comma, comma.nodes[0]!).fixedCode).toBe(
+      '<meta http-equiv="refresh" content="0; url=https://example.com/">',
+    );
+  });
+
+  it('gives low-confidence guidance for a meta-refresh without content', () => {
+    const finding = makeFinding('meta-refresh', '<meta http-equiv="refresh">');
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.confidence).toBe('low');
+    expect(patch.fixedCode).toContain('a11yfix [meta-refresh]');
+  });
+
   it('fixes tabindex by resetting a positive value to 0', () => {
     const finding = makeFinding(
       'tabindex',

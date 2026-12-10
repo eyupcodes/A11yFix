@@ -414,6 +414,33 @@ function fixTabindex(
   };
 }
 
+function fixMetaRefresh(
+  html: string,
+  framework: RemediationFramework,
+): FixDraft | undefined {
+  const contentMatch =
+    /(?<=\s)content=(["'])\s*(\d+(?:\.\d+)?)\s*([^"']*)\1/i.exec(html);
+  if (!contentMatch) {
+    return undefined;
+  }
+
+  const quote = contentMatch[1]!;
+  const rest = contentMatch[3]!.replace(/^[;,]\s*/, '');
+  const content = rest.length > 0 ? `0; ${rest}` : '0';
+  const fixedCode = html.replace(
+    contentMatch[0],
+    `content=${quote}${content}${quote}`,
+  );
+
+  return {
+    fixedCode: applyFrameworkFormatting(fixedCode, framework),
+    explanation:
+      'A timed meta refresh moves or reloads the page before users have finished reading it. A delay of 0 redirects immediately; remove the tag entirely if no redirect is needed.',
+    changes: ['Set the meta refresh delay to 0'],
+    confidence: 'medium',
+  };
+}
+
 function fixGenericFallback(
   finding: Finding,
   node: FindingNode,
@@ -495,6 +522,11 @@ export function generateHeuristicFix(
     case 'meta-viewport-large':
       draft =
         fixMetaViewport(originalHtml, framework) ??
+        fixGenericFallback(finding, node, framework);
+      break;
+    case 'meta-refresh':
+      draft =
+        fixMetaRefresh(originalHtml, framework) ??
         fixGenericFallback(finding, node, framework);
       break;
     case 'tabindex':
