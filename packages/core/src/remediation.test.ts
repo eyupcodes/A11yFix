@@ -283,6 +283,17 @@ describe('remediation-heuristics', () => {
     );
   });
 
+  it('resets the tabindex attribute even when data-tabindex has the same value', () => {
+    const finding = makeFinding(
+      'tabindex',
+      "<div data-tabindex='5' tabindex='5'>Menu</div>",
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      "<div data-tabindex='5' tabindex='0'>Menu</div>",
+    );
+  });
+
   it('emits tabIndex={0} for React, also from a JSX expression', () => {
     for (const html of [
       '<div tabIndex={3}>x</div>',

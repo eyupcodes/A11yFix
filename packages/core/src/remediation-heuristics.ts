@@ -403,7 +403,9 @@ function fixTabindex(
     framework === 'react' || attribute[4] !== undefined
       ? `${name}={0}`
       : `${name}=${attribute[2]}0${attribute[2]}`;
-  const fixedCode = html.replace(attribute[0], replacement);
+  // Splice by position: replacing the matched text would hit `data-tabindex`
+  // first when both carry the same value.
+  const fixedCode = `${html.slice(0, attribute.index)}${replacement}${html.slice(attribute.index + attribute[0].length)}`;
 
   return {
     fixedCode: applyFrameworkFormatting(fixedCode, framework),
