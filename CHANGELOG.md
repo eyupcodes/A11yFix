@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `tabindex` heuristic fix resets the `tabindex` attribute itself, not a `data-tabindex` attribute that holds the same value (#31).
 - The diff HTML report no longer renders a `javascript:` (or other non-http) `helpUrl` from a baseline file as a clickable remediation link (#23).
 - `POST /api/scan` validates `timeout` like `/api/crawl` and answers `400 INVALID_REQUEST` for a non-number, zero or negative value instead of passing it to Playwright (where `0` disables the timeout); the crawl endpoint now also rejects `Infinity` for `timeout`, `maxPages` and `maxDepth` (#17).
 - The `label` heuristic fix adds its `aria-label` to `<select>` and `<textarea>` controls as well as `<input>`, `select-name` findings use it, and a snippet without a form control gets low-confidence guidance instead of an unchanged patch described as a fix (#15).
@@ -17,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `a11yfix remediate` and the remediation API fix `scrollable-region-focusable` findings deterministically: `tabindex="0"` (`tabIndex={0}` for React) is added to the scrollable element, or a negative `tabindex` is reset to `0`, so keyboard users can scroll it (#31).
 - `a11yfix remediate` and the remediation API fix `meta-refresh` findings deterministically: the refresh delay is set to `0` and any `url=` target is kept, so a timed redirect becomes an immediate one; snippets without a numeric delay keep the low-confidence guidance (#29).
 - `a11yfix remediate` and the remediation API fix `tabindex` findings deterministically: a positive `tabindex` becomes `0` (`tabIndex={0}` for React) so the element follows the document focus order; snippets without a numeric `tabindex` keep the low-confidence guidance (#27).
 - `a11yfix remediate` and the remediation API fix `meta-viewport` / `meta-viewport-large` findings deterministically: `user-scalable` and `maximum-scale` are removed from the viewport `content` so pinch-zoom works again (#25).
