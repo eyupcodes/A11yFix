@@ -283,6 +283,17 @@ describe('remediation-heuristics', () => {
     );
   });
 
+  it('resets the tabindex attribute even when data-tabindex has the same value', () => {
+    const finding = makeFinding(
+      'tabindex',
+      "<div data-tabindex='5' tabindex='5'>Menu</div>",
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      "<div data-tabindex='5' tabindex='0'>Menu</div>",
+    );
+  });
+
   it('emits tabIndex={0} for React, also from a JSX expression', () => {
     for (const html of [
       '<div tabIndex={3}>x</div>',
@@ -299,6 +310,58 @@ describe('remediation-heuristics', () => {
     const patch = generateHeuristicFix(finding, finding.nodes[0]!);
     expect(patch.confidence).toBe('low');
     expect(patch.fixedCode).toContain('a11yfix [tabindex]');
+  });
+
+  it('fixes scrollable-region-focusable by adding tabindex="0"', () => {
+    const finding = makeFinding(
+      'scrollable-region-focusable',
+      '<div class="log" style="overflow:auto;height:80px">Lines</div>',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      '<div tabindex="0" class="log" style="overflow:auto;height:80px">Lines</div>',
+    );
+    expect(patch.confidence).toBe('medium');
+    expect(patch.diff).toContain('tabindex="0"');
+  });
+
+  it('turns a negative tabindex into 0 for scrollable regions and keeps the quotes', () => {
+    const finding = makeFinding(
+      'scrollable-region-focusable',
+      "<pre data-tabindex='-1' tabindex='-1'>code</pre>",
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      "<pre data-tabindex='-1' tabindex='0'>code</pre>",
+    );
+  });
+
+  it('emits tabIndex={0} for scrollable regions in React', () => {
+    const plain = makeFinding(
+      'scrollable-region-focusable',
+      '<section class="feed">x</section>',
+    );
+    expect(
+      generateHeuristicFix(plain, plain.nodes[0]!, 'react').fixedCode,
+    ).toBe('<section tabIndex={0} className="feed">x</section>');
+
+    const negative = makeFinding(
+      'scrollable-region-focusable',
+      '<div tabIndex={-1}>x</div>',
+    );
+    expect(
+      generateHeuristicFix(negative, negative.nodes[0]!, 'react').fixedCode,
+    ).toBe('<div tabIndex={0}>x</div>');
+  });
+
+  it('gives guidance for a scrollable region that is already focusable', () => {
+    const finding = makeFinding(
+      'scrollable-region-focusable',
+      '<div tabindex="0">x</div>',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.confidence).toBe('low');
+    expect(patch.fixedCode).toContain('a11yfix [scrollable-region-focusable]');
   });
 
   it('fixes document-title by adding title tag in head', () => {

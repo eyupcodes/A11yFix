@@ -403,13 +403,64 @@ function fixTabindex(
     framework === 'react' || attribute[4] !== undefined
       ? `${name}={0}`
       : `${name}=${attribute[2]}0${attribute[2]}`;
-  const fixedCode = html.replace(attribute[0], replacement);
+  // Splice by position: replacing the matched text would hit `data-tabindex`
+  // first when both carry the same value.
+  const fixedCode = `${html.slice(0, attribute.index)}${replacement}${html.slice(attribute.index + attribute[0].length)}`;
 
   return {
     fixedCode: applyFrameworkFormatting(fixedCode, framework),
     explanation:
       'A tabindex greater than 0 forces the element ahead of the natural focus order, which confuses keyboard and screen reader users. Use 0 so it follows the document order.',
     changes: ['Set the positive tabindex to 0'],
+    confidence: 'medium',
+  };
+}
+
+function fixScrollableRegion(
+  html: string,
+  framework: RemediationFramework,
+): FixDraft | undefined {
+  const opening = /^\s*<([A-Za-z][\w:-]*)([^>]*)>/.exec(html);
+  if (!opening) {
+    return undefined;
+  }
+
+  const tagEnd = opening[0].length - opening[2]!.length - 1;
+  const attribute =
+    /(?<=\s)(tabindex|tabIndex)=(?:(["'])(-?\d+)\2|\{(-?\d+)\})/.exec(
+      opening[2]!,
+    );
+  const reactValue = framework === 'react';
+
+  let fixedCode: string;
+  let change: string;
+  if (attribute) {
+    const value = Number(attribute[3] ?? attribute[4]);
+    if (value >= 0) {
+      // Already focusable: another problem causes the finding.
+      return undefined;
+    }
+    const name = reactValue ? 'tabIndex' : attribute[1]!;
+    const replacement =
+      reactValue || attribute[4] !== undefined
+        ? `${name}={0}`
+        : `${name}=${attribute[2]}0${attribute[2]}`;
+    // Splice by position: replacing the matched text would hit `data-tabindex`
+    // first when both carry the same value.
+    const from = tagEnd + attribute.index;
+    fixedCode = `${html.slice(0, from)}${replacement}${html.slice(from + attribute[0].length)}`;
+    change = 'Set the negative tabindex to 0';
+  } else {
+    const attr = reactValue ? 'tabIndex={0}' : 'tabindex="0"';
+    fixedCode = `${html.slice(0, tagEnd)} ${attr}${html.slice(tagEnd)}`;
+    change = `Added ${attr} so keyboard users can focus and scroll the region`;
+  }
+
+  return {
+    fixedCode: applyFrameworkFormatting(fixedCode, framework),
+    explanation:
+      'A scrollable region must be reachable by keyboard so users who cannot use a mouse can scroll its content. tabindex="0" adds it to the natural focus order; give it a role and an accessible name if it holds important content.',
+    changes: [change],
     confidence: 'medium',
   };
 }
@@ -527,6 +578,11 @@ export function generateHeuristicFix(
     case 'meta-refresh':
       draft =
         fixMetaRefresh(originalHtml, framework) ??
+        fixGenericFallback(finding, node, framework);
+      break;
+    case 'scrollable-region-focusable':
+      draft =
+        fixScrollableRegion(originalHtml, framework) ??
         fixGenericFallback(finding, node, framework);
       break;
     case 'tabindex':
