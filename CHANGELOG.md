@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `meta-refresh` and `meta-viewport` heuristic fixes rewrite the real `content` attribute instead of a look-alike such as `data-content`, and keep `$&`-style sequences in a redirect URL literal (#33).
 - The `tabindex` heuristic fix resets the `tabindex` attribute itself, not a `data-tabindex` attribute that holds the same value (#31).
 - The diff HTML report no longer renders a `javascript:` (or other non-http) `helpUrl` from a baseline file as a clickable remediation link (#23).
 - `POST /api/scan` validates `timeout` like `/api/crawl` and answers `400 INVALID_REQUEST` for a non-number, zero or negative value instead of passing it to Playwright (where `0` disables the timeout); the crawl endpoint now also rejects `Infinity` for `timeout`, `maxPages` and `maxDepth` (#17).
