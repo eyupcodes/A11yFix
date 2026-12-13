@@ -255,6 +255,33 @@ describe('remediation-heuristics', () => {
     );
   });
 
+  it('fixes the content attribute, not a look-alike, for meta-refresh and viewport', () => {
+    const refresh = makeFinding(
+      'meta-refresh',
+      '<meta data-content="5" http-equiv="refresh" content="5">',
+    );
+    expect(generateHeuristicFix(refresh, refresh.nodes[0]!).fixedCode).toBe(
+      '<meta data-content="5" http-equiv="refresh" content="0">',
+    );
+    const viewport = makeFinding(
+      'meta-viewport',
+      '<meta data-content="width=device-width, user-scalable=no" name="viewport" content="width=device-width, user-scalable=no">',
+    );
+    expect(generateHeuristicFix(viewport, viewport.nodes[0]!).fixedCode).toBe(
+      '<meta data-content="width=device-width, user-scalable=no" name="viewport" content="width=device-width">',
+    );
+  });
+
+  it('keeps $ sequences in a meta-refresh url literal', () => {
+    const finding = makeFinding(
+      'meta-refresh',
+      '<meta http-equiv="refresh" content="5; url=/a$&b">',
+    );
+    expect(generateHeuristicFix(finding, finding.nodes[0]!).fixedCode).toBe(
+      '<meta http-equiv="refresh" content="0; url=/a$&b">',
+    );
+  });
+
   it('gives low-confidence guidance for a meta-refresh without content', () => {
     const finding = makeFinding('meta-refresh', '<meta http-equiv="refresh">');
     const patch = generateHeuristicFix(finding, finding.nodes[0]!);
