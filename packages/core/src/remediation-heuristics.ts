@@ -372,10 +372,9 @@ function fixMetaViewport(
   );
   const content =
     kept.length > 0 ? kept.join(', ') : 'width=device-width, initial-scale=1';
-  const fixedCode = html.replace(
-    contentMatch[0],
-    `content=${quote}${content}${quote}`,
-  );
+  // Splice by position: replacing the matched text would hit `data-content`
+  // first and expand `$&` sequences in a redirect URL.
+  const fixedCode = `${html.slice(0, contentMatch.index)}content=${quote}${content}${quote}${html.slice(contentMatch.index + contentMatch[0].length)}`;
 
   return {
     fixedCode: applyFrameworkFormatting(fixedCode, framework),
@@ -478,10 +477,9 @@ function fixMetaRefresh(
   const quote = contentMatch[1]!;
   const rest = contentMatch[3]!.replace(/^[;,]\s*/, '');
   const content = rest.length > 0 ? `0; ${rest}` : '0';
-  const fixedCode = html.replace(
-    contentMatch[0],
-    `content=${quote}${content}${quote}`,
-  );
+  // Splice by position: replacing the matched text would hit `data-content`
+  // first and expand `$&` sequences in a redirect URL.
+  const fixedCode = `${html.slice(0, contentMatch.index)}content=${quote}${content}${quote}${html.slice(contentMatch.index + contentMatch[0].length)}`;
 
   return {
     fixedCode: applyFrameworkFormatting(fixedCode, framework),
