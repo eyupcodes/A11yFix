@@ -179,6 +179,46 @@ describe('remediation-heuristics', () => {
     expect(patch.fixedCode).toContain('color: #1a1a1a');
   });
 
+  it('color-contrast fix rewrites the color declaration, not background-color', () => {
+    const finding = makeFinding(
+      'color-contrast',
+      '<p style="background-color: #fff; color: #777;">Gray text</p>',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      '<p style="background-color: #fff; color: #1a1a1a;">Gray text</p>',
+    );
+  });
+
+  it('color-contrast fix replaces non-hex colors and ignores data-style', () => {
+    const rgb = makeFinding(
+      'color-contrast',
+      '<p style="color: rgb(200, 200, 200)">Light</p>',
+    );
+    expect(generateHeuristicFix(rgb, rgb.nodes[0]!).fixedCode).toBe(
+      '<p style="color: #1a1a1a">Light</p>',
+    );
+
+    const named = makeFinding(
+      'color-contrast',
+      '<p data-style="color: red" style=\'COLOR : silver; margin: 0\'>Light</p>',
+    );
+    expect(generateHeuristicFix(named, named.nodes[0]!).fixedCode).toBe(
+      '<p data-style="color: red" style=\'color: #1a1a1a; margin: 0\'>Light</p>',
+    );
+  });
+
+  it('color-contrast fix adds a color when the style only sets background-color', () => {
+    const finding = makeFinding(
+      'color-contrast',
+      '<p style="background-color: #fff">Text</p>',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      '<p style="color: #1a1a1a; background-color: #fff">Text</p>',
+    );
+  });
+
   it('fixes html-has-lang by adding lang attribute', () => {
     const finding = makeFinding('html-has-lang', '<html>');
     const patch = generateHeuristicFix(finding, finding.nodes[0]!);

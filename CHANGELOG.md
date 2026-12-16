@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `color-contrast` heuristic fix rewrites the real `color` declaration instead of `background-color`, replaces `rgb()`, `hsl()` and named colors as well as hex values, and ignores `data-style` (#35).
 - The `meta-refresh` and `meta-viewport` heuristic fixes rewrite the real `content` attribute instead of a look-alike such as `data-content`, and keep `$&`-style sequences in a redirect URL literal (#33).
 - The `tabindex` heuristic fix resets the `tabindex` attribute itself, not a `data-tabindex` attribute that holds the same value (#31).
 - The diff HTML report no longer renders a `javascript:` (or other non-http) `helpUrl` from a baseline file as a clickable remediation link (#23).
