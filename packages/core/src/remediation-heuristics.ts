@@ -138,10 +138,18 @@ function fixColorContrast(
   framework: RemediationFramework,
 ): FixDraft {
   let fixedCode: string;
-  if (/style=["'][^"']*color:[^"']*["']/i.test(html)) {
-    fixedCode = html.replace(/color:\s*#[0-9a-fA-F]{3,6}/i, 'color: #1a1a1a');
-  } else if (/style=["']/i.test(html)) {
-    fixedCode = html.replace(/style=["']/i, 'style="color: #1a1a1a; ');
+  const style = /(?<=\s)style=(["'])([^"']*)\1/i.exec(html);
+  if (style) {
+    const value = style[2]!;
+    // Match the `color` property only: `background-color` and `border-color`
+    // end in `color:` too, and the value may be rgb(), hsl() or a name.
+    const declaration = /(^|;)(\s*)color\s*:\s*[^;]*/i.exec(value);
+    const fixedValue = declaration
+      ? `${value.slice(0, declaration.index)}${declaration[1]}${declaration[2]}color: #1a1a1a${value.slice(declaration.index + declaration[0].length)}`
+      : `color: #1a1a1a; ${value}`;
+    // Splice by position so `data-style` and `$&` sequences stay untouched.
+    const valueStart = style.index + style[0].indexOf(style[1]!) + 1;
+    fixedCode = `${html.slice(0, valueStart)}${fixedValue}${html.slice(valueStart + value.length)}`;
   } else {
     fixedCode = html.replace(
       /<([a-zA-Z0-9]+)\b/i,
