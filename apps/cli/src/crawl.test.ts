@@ -331,6 +331,19 @@ describe('executeCrawl', () => {
       );
       expect(code).toBe(EXIT_CODES.INVALID_ARGS);
       expect(stderrLogs.join('\n')).toContain('INVALID_BASELINE');
+      expect(crawlSite).not.toHaveBeenCalled();
+    });
+
+    it('rejects a non-JSON baseline before crawling any page', async () => {
+      vi.mocked(readFile).mockResolvedValue('not json {[');
+      const code = await executeCrawl(
+        'https://example.com',
+        { baseline: 'corrupt.json' },
+        testIo,
+      );
+      expect(code).toBe(EXIT_CODES.INVALID_ARGS);
+      expect(stderrLogs.join('\n')).toContain('not valid JSON');
+      expect(crawlSite).not.toHaveBeenCalled();
     });
 
     it('outputs multi-page diff and succeeds when crawl matches baseline', async () => {

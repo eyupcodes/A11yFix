@@ -285,6 +285,7 @@ describe('executeScan', () => {
 
       expect(exitCode).toBe(EXIT_CODES.INVALID_ARGS);
       expect(stderrLogs.join('\n')).toContain('INVALID_BASELINE');
+      expect(scanAccessibility).not.toHaveBeenCalled();
     });
 
     it('returns INVALID_ARGS when baseline file is not valid JSON', async () => {
@@ -298,6 +299,7 @@ describe('executeScan', () => {
 
       expect(exitCode).toBe(EXIT_CODES.INVALID_ARGS);
       expect(stderrLogs.join('\n')).toContain('INVALID_BASELINE');
+      expect(scanAccessibility).not.toHaveBeenCalled();
     });
 
     it('outputs diff summary and succeeds when baseline matches current', async () => {

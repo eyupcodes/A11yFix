@@ -2,8 +2,6 @@
  * Crawl action execution: scan and audit an entire website by crawling from a seed URL.
  */
 
-import { readFile } from 'node:fs/promises';
-
 import {
   analyzeCrawlResults,
   diffReports,
@@ -12,6 +10,7 @@ import {
 import { renderDiffJsonReport, writeReport } from '@a11yfix/reporter';
 import { crawlSite, ScannerError } from '@a11yfix/scanner';
 
+import { loadBaselineJson } from './baseline.js';
 import {
   formatCrawlTerminalSummary,
   formatDiffTerminalSummary,
@@ -122,6 +121,15 @@ export async function executeCrawl(
     return validationError;
   }
 
+  let baselineJson: unknown;
+  if (options.baseline) {
+    const baseline = await loadBaselineJson(options.baseline, io);
+    if (baseline === null) {
+      return EXIT_CODES.INVALID_ARGS;
+    }
+    baselineJson = baseline.json;
+  }
+
   try {
     let crawledPages = 0;
 
@@ -152,27 +160,7 @@ export async function executeCrawl(
     });
 
     let diff: ReportDiff | null = null;
-    if (options.baseline) {
-      let baselineContent: string;
-      try {
-        baselineContent = await readFile(options.baseline, 'utf-8');
-      } catch {
-        io.stderr(
-          `Error [INVALID_BASELINE]: Baseline file not found or inaccessible: "${options.baseline}".`,
-        );
-        return EXIT_CODES.INVALID_ARGS;
-      }
-
-      let baselineJson: unknown;
-      try {
-        baselineJson = JSON.parse(baselineContent);
-      } catch {
-        io.stderr(
-          `Error [INVALID_BASELINE]: Baseline file is not valid JSON: "${options.baseline}".`,
-        );
-        return EXIT_CODES.INVALID_ARGS;
-      }
-
+    if (baselineJson !== undefined) {
       try {
         diff = diffReports(baselineJson as never, report);
       } catch (err: unknown) {

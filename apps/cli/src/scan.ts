@@ -2,8 +2,6 @@
  * Scan action execution pipeline for `@a11yfix/cli`.
  */
 
-import { readFile } from 'node:fs/promises';
-
 import { analyzeAxeResults, diffReports, type ReportDiff } from '@a11yfix/core';
 import {
   renderDiffJsonReport,
@@ -12,6 +10,7 @@ import {
 } from '@a11yfix/reporter';
 import { scanAccessibility, ScannerError } from '@a11yfix/scanner';
 
+import { loadBaselineJson } from './baseline.js';
 import {
   formatDiffTerminalSummary,
   formatError,
@@ -105,6 +104,15 @@ export async function executeScan(
     return validationError;
   }
 
+  let baselineJson: unknown;
+  if (options.baseline) {
+    const baseline = await loadBaselineJson(options.baseline, io);
+    if (baseline === null) {
+      return EXIT_CODES.INVALID_ARGS;
+    }
+    baselineJson = baseline.json;
+  }
+
   try {
     const scannerOptions =
       options.timeout !== undefined
@@ -115,27 +123,7 @@ export async function executeScan(
     const report = analyzeAxeResults(scanResult.axe, scanResult);
 
     let diff: ReportDiff | null = null;
-    if (options.baseline) {
-      let baselineContent: string;
-      try {
-        baselineContent = await readFile(options.baseline, 'utf-8');
-      } catch {
-        io.stderr(
-          `Error [INVALID_BASELINE]: Baseline file not found or inaccessible: "${options.baseline}".`,
-        );
-        return EXIT_CODES.INVALID_ARGS;
-      }
-
-      let baselineJson: unknown;
-      try {
-        baselineJson = JSON.parse(baselineContent);
-      } catch {
-        io.stderr(
-          `Error [INVALID_BASELINE]: Baseline file is not valid JSON: "${options.baseline}".`,
-        );
-        return EXIT_CODES.INVALID_ARGS;
-      }
-
+    if (baselineJson !== undefined) {
       try {
         diff = diffReports(baselineJson as never, report);
       } catch (err: unknown) {
