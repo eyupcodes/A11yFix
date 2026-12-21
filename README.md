@@ -37,7 +37,8 @@ a11yfix crawl https://example.com --output site.sarif --format sarif
 # CI threshold gate (fails with exit code 1 if score < 80)
 a11yfix scan https://example.com --threshold 80
 
-# Regression tracking against baseline report
+# Regression tracking against baseline report (a missing or non-JSON baseline
+# exits with code 2 before any browser is launched)
 a11yfix scan https://example.com --baseline baseline-report.json
 
 # Strict zero-regression CI gate (fails with exit code 1 if new violations appear)
