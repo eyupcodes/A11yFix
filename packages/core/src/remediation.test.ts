@@ -164,6 +164,31 @@ describe('remediation-heuristics', () => {
     expect(patch.diff).toContain('+<button aria-label="Action description"');
   });
 
+  it('adds aria-label instead of rewriting a look-alike data-aria-label', () => {
+    const cases: [string, string, string][] = [
+      ['button-name', '<button data-aria-label="keep"></button>', 'button'],
+      ['link-name', '<a data-aria-label="keep" href="/"></a>', 'a'],
+      ['label', '<input data-aria-label="keep" type="text">', 'input'],
+    ];
+    for (const [ruleId, html, tag] of cases) {
+      const finding = makeFinding(ruleId, html);
+      const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+      expect(patch.fixedCode).toContain('data-aria-label="keep"');
+      expect(patch.fixedCode).toMatch(new RegExp(`<${tag} aria-label="`));
+    }
+  });
+
+  it('replaces the real aria-label even when data-aria-label precedes it', () => {
+    const finding = makeFinding(
+      'button-name',
+      '<button data-aria-label="keep" aria-label="">X</button>',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      '<button data-aria-label="keep" aria-label="Action description">X</button>',
+    );
+  });
+
   it('fixes link-name by injecting aria-label', () => {
     const finding = makeFinding('link-name', '<a href="/cart"><svg></svg></a>');
     const patch = generateHeuristicFix(finding, finding.nodes[0]!);
@@ -534,6 +559,24 @@ describe('remediation-heuristics', () => {
     );
     const patch = generateHeuristicFix(finding, finding.nodes[0]!);
     expect(patch.fixedCode).toBe(finding.nodes[0]!.html);
+  });
+
+  it('aria-hidden-focus removes only the real aria-hidden attribute', () => {
+    const lookAlike = makeFinding(
+      'aria-hidden-focus',
+      '<a data-aria-hidden="true" href="/">x</a>',
+    );
+    const kept = generateHeuristicFix(lookAlike, lookAlike.nodes[0]!);
+    expect(kept.fixedCode).toBe(
+      '<a tabindex="-1" data-aria-hidden="true" href="/">x</a>',
+    );
+
+    const both = makeFinding(
+      'aria-hidden-focus',
+      '<a data-aria-hidden="true" aria-hidden="true" href="/">x</a>',
+    );
+    const removed = generateHeuristicFix(both, both.nodes[0]!);
+    expect(removed.fixedCode).toBe('<a data-aria-hidden="true" href="/">x</a>');
   });
 
   it('aria-hidden-focus adds tabIndex={-1} for React when nothing can be removed', () => {

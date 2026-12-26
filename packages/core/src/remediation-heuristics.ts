@@ -80,9 +80,9 @@ function fixButtonName(
 ): FixDraft {
   let fixedCode: string;
   if (/<button\b/i.test(html)) {
-    if (/aria-label=/i.test(html)) {
+    if (/\saria-label=/i.test(html)) {
       fixedCode = html.replace(
-        /aria-label=["'][^"']*["']/i,
+        /(?<=\s)aria-label=["'][^"']*["']/i,
         'aria-label="Action description"',
       );
     } else {
@@ -107,9 +107,9 @@ function fixButtonName(
 function fixLinkName(html: string, framework: RemediationFramework): FixDraft {
   let fixedCode: string;
   if (/<a\b/i.test(html)) {
-    if (/aria-label=/i.test(html)) {
+    if (/\saria-label=/i.test(html)) {
       fixedCode = html.replace(
-        /aria-label=["'][^"']*["']/i,
+        /(?<=\s)aria-label=["'][^"']*["']/i,
         'aria-label="Destination description"',
       );
     } else {
@@ -229,9 +229,9 @@ function fixLabel(html: string, framework: RemediationFramework): FixDraft {
     const id = idMatch[1]!;
     const forAttr = framework === 'react' ? 'htmlFor' : 'for';
     fixedCode = `<label ${forAttr}="${id}">Input Label</label>\n${html}`;
-  } else if (/aria-label=/i.test(html)) {
+  } else if (/\saria-label=/i.test(html)) {
     fixedCode = html.replace(
-      /aria-label=["'][^"']*["']/i,
+      /(?<=\s)aria-label=["'][^"']*["']/i,
       'aria-label="Input label"',
     );
   } else {
@@ -326,7 +326,7 @@ function fixAriaHiddenFocus(
   html: string,
   framework: RemediationFramework,
 ): FixDraft {
-  let fixedCode = html.replace(/\s*aria-hidden=["']true["']/gi, '');
+  let fixedCode = html.replace(/\s+aria-hidden=(["'])true\1/gi, '');
   if (fixedCode === html) {
     const tabIndex = framework === 'react' ? 'tabIndex={-1}' : 'tabindex="-1"';
     fixedCode = html.replace(/<([a-zA-Z0-9]+)\b/i, `<$1 ${tabIndex}`);
