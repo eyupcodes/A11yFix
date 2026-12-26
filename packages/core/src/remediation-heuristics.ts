@@ -326,7 +326,7 @@ function fixAriaHiddenFocus(
   html: string,
   framework: RemediationFramework,
 ): FixDraft {
-  let fixedCode = html.replace(/\s*aria-hidden=["']true["']/gi, '');
+  let fixedCode = html.replace(/\s+aria-hidden=(["'])true\1/gi, '');
   if (fixedCode === html) {
     const tabIndex = framework === 'react' ? 'tabIndex={-1}' : 'tabindex="-1"';
     fixedCode = html.replace(/<([a-zA-Z0-9]+)\b/i, `<$1 ${tabIndex}`);

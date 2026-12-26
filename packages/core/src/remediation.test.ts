@@ -561,6 +561,24 @@ describe('remediation-heuristics', () => {
     expect(patch.fixedCode).toBe(finding.nodes[0]!.html);
   });
 
+  it('aria-hidden-focus removes only the real aria-hidden attribute', () => {
+    const lookAlike = makeFinding(
+      'aria-hidden-focus',
+      '<a data-aria-hidden="true" href="/">x</a>',
+    );
+    const kept = generateHeuristicFix(lookAlike, lookAlike.nodes[0]!);
+    expect(kept.fixedCode).toBe(
+      '<a tabindex="-1" data-aria-hidden="true" href="/">x</a>',
+    );
+
+    const both = makeFinding(
+      'aria-hidden-focus',
+      '<a data-aria-hidden="true" aria-hidden="true" href="/">x</a>',
+    );
+    const removed = generateHeuristicFix(both, both.nodes[0]!);
+    expect(removed.fixedCode).toBe('<a data-aria-hidden="true" href="/">x</a>');
+  });
+
   it('aria-hidden-focus adds tabIndex={-1} for React when nothing can be removed', () => {
     const finding = makeFinding(
       'aria-hidden-focus',
