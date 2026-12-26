@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `button-name`, `link-name` and `label` heuristic fixes no longer overwrite a look-alike `data-aria-label`, and the `aria-hidden-focus` fix no longer truncates `data-aria-hidden="true"` to a dangling `data-` (#39).
 - `a11yfix scan` and `a11yfix crawl` read and parse the `--baseline` file before launching the browser, so a missing or non-JSON baseline exits with code 2 (`INVALID_BASELINE`) immediately instead of after the whole scan or crawl (#37).
 - The `color-contrast` heuristic fix rewrites the real `color` declaration instead of `background-color`, replaces `rgb()`, `hsl()` and named colors as well as hex values, and ignores `data-style` (#35).
 - The `meta-refresh` and `meta-viewport` heuristic fixes rewrite the real `content` attribute instead of a look-alike such as `data-content`, and keep `$&`-style sequences in a redirect URL literal (#33).
