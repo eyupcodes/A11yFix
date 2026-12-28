@@ -398,6 +398,43 @@ describe('remediation-heuristics', () => {
     }
   });
 
+  it('fixes lang written with spaces around = or without quotes', () => {
+    const spaced = makeFinding('html-lang-valid', '<html lang = "en_US">');
+    expect(generateHeuristicFix(spaced, spaced.nodes[0]!).fixedCode).toBe(
+      '<html lang="en-US">',
+    );
+    const bare = makeFinding('html-lang-valid', '<html lang=tr_TR>');
+    expect(generateHeuristicFix(bare, bare.nodes[0]!).fixedCode).toBe(
+      '<html lang=tr-TR>',
+    );
+  });
+
+  it('does not edit lang-like text inside another attribute value', () => {
+    const finding = makeFinding(
+      'valid-lang',
+      '<p data-note="x lang=\'Turkish\'" lang="en_US">Hi</p>',
+    );
+    expect(generateHeuristicFix(finding, finding.nodes[0]!).fixedCode).toBe(
+      '<p data-note="x lang=\'Turkish\'" lang="en-US">Hi</p>',
+    );
+  });
+
+  it('keeps guidance for inherited object keys and malformed tags', () => {
+    for (const value of [
+      'constructor',
+      '__proto__',
+      'toString',
+      'en_12',
+      'en-US_CA',
+      'en-US-x-a',
+    ]) {
+      const finding = makeFinding('html-lang-valid', `<html lang="${value}">`);
+      const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+      expect(patch.confidence).toBe('low');
+      expect(patch.fixedCode).toContain('a11yfix [html-lang-valid]');
+    }
+  });
+
   it('fixes tabindex by resetting a positive value to 0', () => {
     const finding = makeFinding(
       'tabindex',
