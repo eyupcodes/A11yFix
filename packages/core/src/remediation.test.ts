@@ -354,6 +354,50 @@ describe('remediation-heuristics', () => {
     expect(patch.fixedCode).toContain('a11yfix [meta-refresh]');
   });
 
+  it('fixes an invalid lang by correcting the tag or naming the language', () => {
+    const cases: Array<[string, string, string]> = [
+      ['html-lang-valid', '<html lang="en_US">', '<html lang="en-US">'],
+      ['html-lang-valid', '<html lang="TR-tr">', '<html lang="tr-TR">'],
+      ['html-lang-valid', "<html lang='Turkish'>", "<html lang='tr'>"],
+      [
+        'valid-lang',
+        '<p lang="zh_hans_cn">Merhaba</p>',
+        '<p lang="zh-Hans-CN">Merhaba</p>',
+      ],
+      ['valid-lang', '<p lang=" english ">Hi</p>', '<p lang="en">Hi</p>'],
+    ];
+    for (const [ruleId, html, expected] of cases) {
+      const finding = makeFinding(ruleId, html);
+      const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+      expect(patch.fixedCode).toBe(expected);
+      expect(patch.confidence).toBe('medium');
+    }
+  });
+
+  it('changes the real lang attribute, not xml:lang or data-lang', () => {
+    const finding = makeFinding(
+      'html-lang-valid',
+      '<html xml:lang="en_US" data-lang="en_US" lang="en_US">',
+    );
+    expect(generateHeuristicFix(finding, finding.nodes[0]!).fixedCode).toBe(
+      '<html xml:lang="en_US" data-lang="en_US" lang="en-US">',
+    );
+  });
+
+  it('keeps low-confidence guidance when an invalid lang has no safe fix', () => {
+    for (const html of [
+      '<html lang="klingon-ish value">',
+      '<html lang="xx">',
+      '<html lang="en-US">',
+      '<html>',
+    ]) {
+      const finding = makeFinding('html-lang-valid', html);
+      const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+      expect(patch.confidence).toBe('low');
+      expect(patch.fixedCode).toContain('a11yfix [html-lang-valid]');
+    }
+  });
+
   it('fixes tabindex by resetting a positive value to 0', () => {
     const finding = makeFinding(
       'tabindex',
