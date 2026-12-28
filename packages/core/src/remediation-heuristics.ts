@@ -218,47 +218,90 @@ const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
 /** Returns a corrected BCP 47 tag, or undefined when the value cannot be fixed safely. */
 function normalizeLanguageTag(value: string): string | undefined {
   const trimmed = value.trim();
-  const named = LANGUAGE_NAMES[trimmed.toLowerCase()];
-  if (named !== undefined) {
-    return named;
+  const key = trimmed.toLowerCase();
+  if (Object.hasOwn(LANGUAGE_NAMES, key)) {
+    return LANGUAGE_NAMES[key];
   }
-  if (!/^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/.test(trimmed)) {
+  // language, optional script (4 letters), optional region (2 letters or 3 digits)
+  const parts =
+    /^([A-Za-z]{2,3})(?:[-_]([A-Za-z]{4}))?(?:[-_]([A-Za-z]{2}|\d{3}))?$/.exec(
+      trimmed,
+    );
+  if (!parts) {
     return undefined;
   }
-  const [language, ...rest] = trimmed.split(/[-_]/);
-  const subtags = rest.map((subtag) => {
-    if (/^[A-Za-z]{2}$/.test(subtag)) {
-      return subtag.toUpperCase();
+  const [, language, script, region] = parts;
+  return [
+    language!.toLowerCase(),
+    script && script[0]!.toUpperCase() + script.slice(1).toLowerCase(),
+    region?.toUpperCase(),
+  ]
+    .filter(Boolean)
+    .join('-');
+}
+
+interface LangAttribute {
+  index: number;
+  length: number;
+  quote: string;
+  value: string;
+}
+
+/** Finds the opening tag's real `lang` attribute, whatever its quoting. */
+function findLangAttribute(html: string): LangAttribute | undefined {
+  const tag = /<[A-Za-z][^\s/>]*/.exec(html);
+  if (!tag) {
+    return undefined;
+  }
+  const attribute =
+    /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/y;
+  let position = tag.index + tag[0].length;
+  while (position < html.length) {
+    const skipped = /[\s/]*/y;
+    skipped.lastIndex = position;
+    position += skipped.exec(html)![0].length;
+    if (html[position] === '>') {
+      return undefined;
     }
-    if (/^[A-Za-z]{4}$/.test(subtag)) {
-      return subtag[0]!.toUpperCase() + subtag.slice(1).toLowerCase();
+    attribute.lastIndex = position;
+    const match = attribute.exec(html);
+    if (!match) {
+      return undefined;
     }
-    return subtag.toLowerCase();
-  });
-  return [language!.toLowerCase(), ...subtags].join('-');
+    if (match[1]!.toLowerCase() === 'lang') {
+      const quote =
+        match[2] !== undefined ? '"' : match[3] !== undefined ? "'" : '';
+      const value = match[2] ?? match[3] ?? match[4];
+      return value === undefined
+        ? undefined
+        : { index: match.index, length: match[0].length, quote, value };
+    }
+    position = match.index + match[0].length;
+  }
+  return undefined;
 }
 
 function fixInvalidLang(
   html: string,
   framework: RemediationFramework,
 ): FixDraft | undefined {
-  // `(?<=\s)` skips `xml:lang` and `data-lang`, which are different attributes.
-  const attribute = /(?<=\s)lang=(["'])([^"']*)\1/i.exec(html);
+  const attribute = findLangAttribute(html);
   if (!attribute) {
     return undefined;
   }
-  const corrected = normalizeLanguageTag(attribute[2]!);
-  if (corrected === undefined || corrected === attribute[2]) {
+  const corrected = normalizeLanguageTag(attribute.value);
+  if (corrected === undefined || corrected === attribute.value) {
     return undefined;
   }
 
-  const fixedCode = `${html.slice(0, attribute.index)}lang=${attribute[1]}${corrected}${attribute[1]}${html.slice(attribute.index + attribute[0].length)}`;
+  const { quote } = attribute;
+  const fixedCode = `${html.slice(0, attribute.index)}lang=${quote}${corrected}${quote}${html.slice(attribute.index + attribute.length)}`;
 
   return {
     fixedCode: applyFrameworkFormatting(fixedCode, framework),
     explanation:
       'The lang attribute must hold a valid BCP 47 language tag, such as "en" or "tr-TR", so screen readers pick the right pronunciation rules.',
-    changes: [`Changed lang="${attribute[2]}" to lang="${corrected}"`],
+    changes: [`Changed lang="${attribute.value}" to lang="${corrected}"`],
     confidence: 'medium',
   };
 }
