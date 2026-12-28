@@ -190,6 +190,79 @@ function fixHtmlHasLang(
   };
 }
 
+const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
+  english: 'en',
+  turkish: 'tr',
+  türkçe: 'tr',
+  german: 'de',
+  deutsch: 'de',
+  french: 'fr',
+  français: 'fr',
+  francais: 'fr',
+  spanish: 'es',
+  español: 'es',
+  espanol: 'es',
+  italian: 'it',
+  italiano: 'it',
+  portuguese: 'pt',
+  português: 'pt',
+  dutch: 'nl',
+  nederlands: 'nl',
+  russian: 'ru',
+  chinese: 'zh',
+  japanese: 'ja',
+  korean: 'ko',
+  arabic: 'ar',
+};
+
+/** Returns a corrected BCP 47 tag, or undefined when the value cannot be fixed safely. */
+function normalizeLanguageTag(value: string): string | undefined {
+  const trimmed = value.trim();
+  const named = LANGUAGE_NAMES[trimmed.toLowerCase()];
+  if (named !== undefined) {
+    return named;
+  }
+  if (!/^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/.test(trimmed)) {
+    return undefined;
+  }
+  const [language, ...rest] = trimmed.split(/[-_]/);
+  const subtags = rest.map((subtag) => {
+    if (/^[A-Za-z]{2}$/.test(subtag)) {
+      return subtag.toUpperCase();
+    }
+    if (/^[A-Za-z]{4}$/.test(subtag)) {
+      return subtag[0]!.toUpperCase() + subtag.slice(1).toLowerCase();
+    }
+    return subtag.toLowerCase();
+  });
+  return [language!.toLowerCase(), ...subtags].join('-');
+}
+
+function fixInvalidLang(
+  html: string,
+  framework: RemediationFramework,
+): FixDraft | undefined {
+  // `(?<=\s)` skips `xml:lang` and `data-lang`, which are different attributes.
+  const attribute = /(?<=\s)lang=(["'])([^"']*)\1/i.exec(html);
+  if (!attribute) {
+    return undefined;
+  }
+  const corrected = normalizeLanguageTag(attribute[2]!);
+  if (corrected === undefined || corrected === attribute[2]) {
+    return undefined;
+  }
+
+  const fixedCode = `${html.slice(0, attribute.index)}lang=${attribute[1]}${corrected}${attribute[1]}${html.slice(attribute.index + attribute[0].length)}`;
+
+  return {
+    fixedCode: applyFrameworkFormatting(fixedCode, framework),
+    explanation:
+      'The lang attribute must hold a valid BCP 47 language tag, such as "en" or "tr-TR", so screen readers pick the right pronunciation rules.',
+    changes: [`Changed lang="${attribute[2]}" to lang="${corrected}"`],
+    confidence: 'medium',
+  };
+}
+
 function fixDocumentTitle(
   html: string,
   framework: RemediationFramework,
@@ -551,6 +624,12 @@ export function generateHeuristicFix(
       break;
     case 'html-has-lang':
       draft = fixHtmlHasLang(originalHtml, framework);
+      break;
+    case 'html-lang-valid':
+    case 'valid-lang':
+      draft =
+        fixInvalidLang(originalHtml, framework) ??
+        fixGenericFallback(finding, node, framework);
       break;
     case 'document-title':
       draft = fixDocumentTitle(originalHtml, framework);
