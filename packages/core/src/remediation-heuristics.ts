@@ -614,6 +614,45 @@ function fixMetaRefresh(
   };
 }
 
+function fixInputButtonName(
+  html: string,
+  framework: RemediationFramework,
+): FixDraft | undefined {
+  const opening = /^\s*<input\b([^>]*)>/i.exec(html);
+  if (!opening) {
+    return undefined;
+  }
+
+  const attributes = opening[1]!;
+  const type = /(?<=\s)type=(["']?)([A-Za-z]+)\1/i.exec(attributes)?.[2];
+  const label =
+    type?.toLowerCase() === 'submit'
+      ? 'Submit'
+      : type?.toLowerCase() === 'reset'
+        ? 'Reset'
+        : 'Button';
+
+  const emptyValue = /(?<=\s)value=(["'])\s*\1/i.exec(html);
+  let fixedCode: string;
+  if (emptyValue) {
+    // Splice by position: `data-value` must not be touched.
+    fixedCode = `${html.slice(0, emptyValue.index)}value=${emptyValue[1]}${label}${emptyValue[1]}${html.slice(emptyValue.index + emptyValue[0].length)}`;
+  } else if (/(?<=\s)value=/i.test(html)) {
+    // A non-empty value already names the button: another problem is reported.
+    return undefined;
+  } else {
+    fixedCode = html.replace(/<input\b/i, `<input value="${label}"`);
+  }
+
+  return {
+    fixedCode: applyFrameworkFormatting(fixedCode, framework),
+    explanation:
+      'Input buttons take their accessible name from the value attribute, so an empty or missing value leaves screen reader users with an unnamed button. Replace the placeholder with text that describes the action.',
+    changes: [`Set value="${label}" so the input button has a name`],
+    confidence: 'medium',
+  };
+}
+
 function fixGenericFallback(
   finding: Finding,
   node: FindingNode,
@@ -711,6 +750,11 @@ export function generateHeuristicFix(
     case 'scrollable-region-focusable':
       draft =
         fixScrollableRegion(originalHtml, framework) ??
+        fixGenericFallback(finding, node, framework);
+      break;
+    case 'input-button-name':
+      draft =
+        fixInputButtonName(originalHtml, framework) ??
         fixGenericFallback(finding, node, framework);
       break;
     case 'tabindex':
