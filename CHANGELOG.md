@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `a11yfix remediate` and the remediation API fix `input-button-name` findings deterministically: an `<input>` button with an empty or missing `value` gets `Submit`, `Reset` or `Button` depending on its `type`, a look-alike `data-value` is left alone, and snippets that are not an `<input>` keep the low-confidence guidance (#45).
 - `a11yfix remediate` and the remediation API fix `html-lang-valid` and `valid-lang` findings deterministically: an invalid `lang` such as `en_US` or `TR-tr` becomes `en-US` / `tr-TR`, and a language name such as `english` or `türkçe` becomes its code; the real `lang` attribute is changed, not `xml:lang` or `data-lang`, and values without a safe fix keep the low-confidence guidance (#41).
 - `a11yfix remediate` and the remediation API fix `scrollable-region-focusable` findings deterministically: `tabindex="0"` (`tabIndex={0}` for React) is added to the scrollable element, or a negative `tabindex` is reset to `0`, so keyboard users can scroll it (#31).
 - `a11yfix remediate` and the remediation API fix `meta-refresh` findings deterministically: the refresh delay is set to `0` and any `url=` target is kept, so a timed redirect becomes an immediate one; snippets without a numeric delay keep the low-confidence guidance (#29).
