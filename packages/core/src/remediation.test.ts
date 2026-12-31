@@ -485,6 +485,52 @@ describe('remediation-heuristics', () => {
     expect(patch.fixedCode).toContain('a11yfix [tabindex]');
   });
 
+  it('fixes input-button-name by adding a value based on the input type', () => {
+    const submit = makeFinding(
+      'input-button-name',
+      '<input type="submit" class="go">',
+    );
+    const patch = generateHeuristicFix(submit, submit.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      '<input value="Submit" type="submit" class="go">',
+    );
+    expect(patch.confidence).toBe('medium');
+
+    const reset = makeFinding('input-button-name', "<input type='reset'>");
+    expect(generateHeuristicFix(reset, reset.nodes[0]!).fixedCode).toBe(
+      '<input value="Reset" type=\'reset\'>',
+    );
+
+    const button = makeFinding('input-button-name', '<input type="button">');
+    expect(generateHeuristicFix(button, button.nodes[0]!).fixedCode).toBe(
+      '<input value="Button" type="button">',
+    );
+  });
+
+  it('replaces an empty value for input-button-name and ignores data-value', () => {
+    const finding = makeFinding(
+      'input-button-name',
+      '<input type="submit" data-value="Go" value="  ">',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      '<input type="submit" data-value="Go" value="Submit">',
+    );
+  });
+
+  it('keeps the quote style and closes the tag for input-button-name in React', () => {
+    const finding = makeFinding('input-button-name', '<input type="submit">');
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!, 'react');
+    expect(patch.fixedCode).toBe('<input value="Submit" type="submit" />');
+  });
+
+  it('gives guidance for input-button-name when the snippet is not an input', () => {
+    const finding = makeFinding('input-button-name', '<button></button>');
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.confidence).toBe('low');
+    expect(patch.fixedCode).toContain('a11yfix [input-button-name]');
+  });
+
   it('fixes scrollable-region-focusable by adding tabindex="0"', () => {
     const finding = makeFinding(
       'scrollable-region-focusable',
