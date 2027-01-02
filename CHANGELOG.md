@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `document-title` heuristic fix replaces a multi-line or attributed `<title>` instead of adding a second one, and keeps the attributes of `<head>` when it inserts a title (#47).
 - The `html-lang-valid` / `valid-lang` fix no longer turns `lang="constructor"` or `__proto__` into a stringified object, no longer edits `lang=` text inside another attribute value, handles `lang = "en_US"` and unquoted values, and leaves malformed tags such as `en_12` or `en-US_CA` as low-confidence guidance (#43).
 - The `button-name`, `link-name` and `label` heuristic fixes no longer overwrite a look-alike `data-aria-label`, and the `aria-hidden-focus` fix no longer truncates `data-aria-hidden="true"` to a dangling `data-` (#39).
 - `a11yfix scan` and `a11yfix crawl` read and parse the `--baseline` file before launching the browser, so a missing or non-JSON baseline exits with code 2 (`INVALID_BASELINE`) immediately instead of after the whole scan or crawl (#37).
