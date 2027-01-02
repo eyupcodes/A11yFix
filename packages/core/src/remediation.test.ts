@@ -592,6 +592,32 @@ describe('remediation-heuristics', () => {
     expect(patch.fixedCode).toContain('<title>Descriptive Page Title</title>');
   });
 
+  it('replaces a multi-line or attributed title instead of adding a second one', () => {
+    for (const html of [
+      '<head>\n<title>\n  \n</title></head>',
+      '<head><title id="t"></title></head>',
+      '<head><TITLE>Old</TITLE></head>',
+    ]) {
+      const finding = makeFinding('document-title', html);
+      const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+      expect(patch.fixedCode.match(/<title/gi)).toHaveLength(1);
+      expect(patch.fixedCode).toContain(
+        '<title>Descriptive Page Title</title></head>',
+      );
+    }
+  });
+
+  it('keeps the attributes of <head> when adding a title', () => {
+    const finding = makeFinding(
+      'document-title',
+      '<head class="x" data-theme="dark"><meta charset="utf-8"></head>',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      '<head class="x" data-theme="dark">\n  <title>Descriptive Page Title</title><meta charset="utf-8"></head>',
+    );
+  });
+
   it('fixes label by associating label element or aria-label', () => {
     const inputWithId = makeFinding(
       'label',
