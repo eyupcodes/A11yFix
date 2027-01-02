@@ -319,9 +319,10 @@ function fixDocumentTitle(
       '<title>Descriptive Page Title</title>',
     );
   } else if (/<head\b[^>]*>/i.test(html)) {
+    // Keep the original opening tag so `<head class="...">` stays intact.
     fixedCode = html.replace(
       /<head\b[^>]*>/i,
-      '<head>\n  <title>Descriptive Page Title</title>',
+      (head) => `${head}\n  <title>Descriptive Page Title</title>`,
     );
   } else {
     fixedCode = '<title>Descriptive Page Title</title>\n' + html;

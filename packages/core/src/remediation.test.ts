@@ -607,6 +607,17 @@ describe('remediation-heuristics', () => {
     }
   });
 
+  it('keeps the attributes of <head> when adding a title', () => {
+    const finding = makeFinding(
+      'document-title',
+      '<head class="x" data-theme="dark"><meta charset="utf-8"></head>',
+    );
+    const patch = generateHeuristicFix(finding, finding.nodes[0]!);
+    expect(patch.fixedCode).toBe(
+      '<head class="x" data-theme="dark">\n  <title>Descriptive Page Title</title><meta charset="utf-8"></head>',
+    );
+  });
+
   it('fixes label by associating label element or aria-label', () => {
     const inputWithId = makeFinding(
       'label',
