@@ -311,9 +311,11 @@ function fixDocumentTitle(
   framework: RemediationFramework,
 ): FixDraft {
   let fixedCode: string;
-  if (/<title>.*<\/title>/i.test(html)) {
+  // The title may carry attributes and span several lines.
+  const existingTitle = /<title\b[^>]*>[\s\S]*?<\/title>/i;
+  if (existingTitle.test(html)) {
     fixedCode = html.replace(
-      /<title>.*<\/title>/i,
+      existingTitle,
       '<title>Descriptive Page Title</title>',
     );
   } else if (/<head\b[^>]*>/i.test(html)) {
